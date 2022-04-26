@@ -71,7 +71,7 @@ Once `wildlfy-core-release` is installed and configured, you can create a releas
 
 ```
 $ ./run-docker-release.sh <current snapshot> <version to release> <next snapshot> \
-                          <GitHub user>
+                          <GitHub user> <wildfly-core branch> <wildfly branch>
 ```
 
 All parameters are mandatory.
@@ -81,7 +81,7 @@ To walkthrough the release script, let's assume WildFly Core is at `6.0.0.Alpha2
 
 ```
 $  ./run-docker-release.sh 6.0.0.Alpha2-SNAPSHOT 6.0.0.Alpha2 6.0.0.Alpha3-SNAPSHOT \
-                           jmesnil
+                           jmesnil main main
 ```
 
 ### User input
