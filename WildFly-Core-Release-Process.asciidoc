@@ -253,7 +253,7 @@ Verifying WildFly Full still builds"
 
 #### Commit and Deployment of WildFly Core release
 
-The scrip adds a Git commit to the release branch that will be used to create the release.
+The script adds a Git commit to the release branch that will be used to create the release.
 
 ```
 ==================================================================================================
