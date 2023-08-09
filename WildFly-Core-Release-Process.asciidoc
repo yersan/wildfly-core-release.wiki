@@ -461,6 +461,11 @@ git push upstream 22.0.0.Beta1
 ```
 git checkout --track origin/release_wildfly-core_22.0.0.Beta1
 git push upstream release_wildfly-core_22.0.0.Beta1:main
+```
+
+* Align your `main` branch with the one upstream and clean up the branch that you no longer need:
+
+```
 git checkout main
 git rebase upstream/main main
 git push origin main
