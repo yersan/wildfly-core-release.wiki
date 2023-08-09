@@ -76,7 +76,7 @@ All parameters are mandatory except the last two. You should specify them when y
 
 These are two examples of usage:
 
-1. Release WildFly Core 22.0.0.Beta1 and move the release to 22.0.0.Beta2-SANPSHOT using the `main` branch from `git@github.com:wildfly/wildfly` repository `main` branch from `git@github.com:wildfly/wildfly-core` and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
+* Release WildFly Core 22.0.0.Beta1 and move the release to 22.0.0.Beta2-SANPSHOT using the `main` branch from `git@github.com:wildfly/wildfly` repository `main` branch from `git@github.com:wildfly/wildfly-core` and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
 
 ```
 ./run-docker-release.sh \
@@ -88,7 +88,7 @@ main \
 main
 ```
 
-2. Release WildFly Core 22.0.0.Final and move the release to 22.0.1.Final-SANPSHOT using the `WFLY-3450` branch from `git@github.com:yersan/wildfly` repository and the `main` branch from `git@github.com:wildfly/wildfly-core` and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
+* Release WildFly Core 22.0.0.Final and move the release to 22.0.1.Final-SANPSHOT using the `WFLY-3450` branch from `git@github.com:yersan/wildfly` repository and the `main` branch from `git@github.com:wildfly/wildfly-core`, and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
 
 ```
 ./run-docker-release.sh \
@@ -102,7 +102,7 @@ WFLY-3450 \
 "git@github.com:yersan"
 ```
 
-The above example is much less common, but it could be useful when there are dependencies between the repositories. For example, if you need to release a WildFly Core version you will need changes in WildFly to bump the WidlFly Core version released into WildFly.
+The above example is much less common, but it could be useful when there are dependencies between the repositories. For example, if you need to release a WildFly Core version and you need changes in WildFly to bump the WidlFly Core version into WildFly.
 
 # Walking through the release script
 
@@ -209,7 +209,7 @@ Your branch is up to date with 'origin/main'.
 nothing to commit, working tree clean
 ==================================================================================================
 ```
-
+The above is repeated to clone wildfly-core.
 
 #### Update version in the POMS
 
@@ -291,7 +291,7 @@ from another terminal window to get more information about the failures.
 Are you sure you want to continue the release process? [y/n]:
 ```
 
-Type `y` to continue or `n` to abort.
+Type `y` to continue or `n` to abort. Sometimes some errors can occur due to flaky tests.
 
 If there is no failure, the script will continue without asking for confirmation.
 
@@ -319,12 +319,17 @@ The script adds a Git commit to the release branch that will be used to create t
 
 ```
 ==================================================================================================
- Committing the wildfly-core changes, and pushing to the jmesnil/release_wildfly-core_6.0.0.Alpha2 branch
+ Committing the wildfly-core changes
+ Pushing the branch yersan/release_wildfly-core_22.0.0.Beta1
+ Pushing the tag yersan/22.0.0.Beta1
 ==================================================================================================
-[release_wildfly-core_6.0.0.Alpha2 07574ad] Prepare for the 6.0.0.Alpha2 release
+On branch release_wildfly-core_22.0.0.Beta1
 ...
-To github.com:jmesnil/wildfly-core.git
- * [new branch]      release_wildfly-core_6.0.0.Alpha2 -> release_wildfly-core_6.0.0.Alpha2
+To github.com:yersan/wildfly-core.git
+ * [new branch]            release_wildfly-core_22.0.0.Beta1 -> release_wildfly-core_22.0.0.Beta1
+Total 0 (delta 0), reused 0 (delta 0), pack-reused 0
+To github.com:yersan/wildfly-core.git
+ * [new tag]               22.0.0.Beta1 -> 22.0.0.Beta1
 ```
 
 WildFly Core artifacts are then deployed in Nexus:
@@ -361,25 +366,40 @@ Deleting all wildfly-core artifacts from the local maven repository, and rebuild
 ...
 ```
 
-#### Tag the release and prepare next version
+#### Tag the release and prepare the next version
 
 Once WildFly has been rebuilt with the artifacts from Nexus, the script
 will tag the checkouts of wildfly-core and push the tag to the user's GitHub repository:
 
 ```
 ==================================================================================================
-Create the 6.0.0.Alpha2 tag and push it to jmesnil
+Prepare the next release 22.0.0.Beta2-SNAPSHOT and push it to yersan/release_wildfly-core_22.0.0.Beta1
 ==================================================================================================
+
+==================================================================================================
+ Replacing 22.0.0.Beta1 with 22.0.0.Beta2-SNAPSHOT in the poms
+==================================================================================================
+....
+
+On branch release_wildfly-core_22.0.0.Beta1
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+....
+
+[release_wildfly-core_22.0.0.Beta1 e515b57094] Next is 22.0.0.Beta2-SNAPSHOT release
+ 74 files changed, 74 insertions(+), 74 deletions(-)
+Enumerating objects: 279, done.
+Counting objects: 100% (279/279), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (145/145), done.
+Writing objects: 100% (149/149), 15.95 KiB | 3.99 MiB/s, done.
+Total 149 (delta 75), reused 0 (delta 0), pack-reused 0
+remote: Resolving deltas: 100% (75/75), completed with 60 local objects.
+To github.com:yersan/wildfly-core.git
+   45a89eacd0..e515b57094  release_wildfly-core_22.0.0.Beta1 -> release_wildfly-core_22.0.0.Beta1
 ```
 
-It will then change the POMs version to the next snapshot and push all these commits to the release branch in the 
-user's GitHub repository:
-
-```
-==================================================================================================
-Prepare the next release 6.0.0.Alpha3-SNAPSHOT and push it to jmesnil/release_wildfly-core_6.0.0.Alpha2
-==================================================================================================
-```
 
 ### End of the Script
 
@@ -395,13 +415,13 @@ That means that something can be changed in WildFly core, tests can be run again
 All Done!!! Well, ALMOST....
 ==================================================================================================
 See https://developer.jboss.org/wiki/WildFlyCoreReleaseProcess
-1) Push from git@github.com:jmesnil to the wildfly repository:
-   * the 6.0.0.Alpha1 tag
-       git push upstream 6.0.0.Alpha1
-   * the release_wildfly-core_6.0.0.Alpha2 branch to wildfly master branch
-       git push upstream release_wildfly-core_6.0.0.Alpha2:master
+1) Push from git@github.com:yersan to the wildfly repository:
+   * the 22.0.0.Beta1 tag
+       git push upstream 22.0.0.Beta1
+   * the release_wildfly-core_22.0.0.Beta1 branch to wildfly main branch
+       git push upstream release_wildfly-core_22.0.0.Beta1:main
 2) Release WildFly Core staging repository in Nexus
-3) Now open a WildFly pull request upgrading the wildfly-core version to 6.0.0.Alpha2
+3) Now open a WildFly pull request upgrading the wildfly-core version to 22.0.0.Beta1
 4) Cleanup/release JIRA, and add the next fix version
 5) Update the CI jobs
 ```
