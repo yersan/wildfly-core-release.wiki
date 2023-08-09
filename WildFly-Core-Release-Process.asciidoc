@@ -28,22 +28,23 @@ The script will also deploy the Maven artifacts in Nexus.
 
 [CAUTION]
 ====
-At some point, the script will wait for user to confirm that the staging repository is *closed* so that the script can build WildFly with the staged release of WildFly Core.
+At some point, the script will wait for the user to confirm that the staging repository is *closed* so that the script can build WildFly with the staged release of WildFly Core.
 
 *Do not release the staging repository before the script is finished!*
 ====
 
 At the end of the script, if it is successful:
 
-* the tag and release branch will be available on the user's GitHub repo for wildfly-core
-* the artifacts will be in a staged repository in Maven
+* The tag and release branch will be available on the user's GitHub repo for wildfly-core
+* The artifacts will be in a staged repository in Nexus
 
 The user will then have to:
 
-1. push the tag to https://github.com/wildfly/wildfly-core
-2. push the release branch to https://github.com/wildfly/wildfly-core `main` branch
-3. release the staging repository in Nexus that contains the artifacts
+1. Release the staging repository in Nexus that contains the artifacts
+2. Push the tag to https://github.com/wildfly/wildfly-core
+2. Push the release branch to https://github.com/wildfly/wildfly-core `main` branch
 4. Do the usual JIRA / CI steps described later on.
+5. Create a new release in GitHub
 
 ## Requirements
 
@@ -53,17 +54,14 @@ The user will then have to:
 ## Installation and setup of wildfly-core-release
 
 ```
-$ git clone git@github.com:jmesnil/wildfly-core-release.git
+$ git clone git@github.com:yersan/wildfly-core-release.git
 $ cd wildlfy-core-release
-# Build the image
-$ docker build -t wildfly-core-release .
-# Create a persistent volume to store the Maven repository
-$ docker volume create --name wfcore-release-maven-repo
-# Create a persistent volume to store the wildfly and wildfly-core checkouts
-$ docker volume create --name wfcore-release-checkouts
+# Clean any existing repository or docker image and Build the image and repositories from scratch:
+$ ./run-docker-clear-all.sh
 ```
 
-All these steps needs to be done only once.
+All these steps need to be done only once. If you look at `./run-docker-clear-all.sh`, the steps done are very intuitive. This script can be also used when you want to restart everything from the beginning and ensure you are building with a new fresh and empty environment.
+ 
 
 ## Creating a new release
 
@@ -71,52 +69,108 @@ Once `wildlfy-core-release` is installed and configured, you can create a releas
 
 ```
 $ ./run-docker-release.sh <current snapshot> <version to release> <next snapshot> \
-                          <GitHub user> <wildfly-core branch> <wildfly branch>
+                          <GitHub user> <wildfly-core branch> <wildfly branch> [<wildfly-core repo> <wildfly repo>]
 ```
 
-All parameters are mandatory.
+All parameters are mandatory except the last two. You should specify them when you need to prepare a release but using branches from a different repository from the official ones. 
 
-To walkthrough the release script, let's assume WildFly Core is at `6.0.0.Alpha2-SNAPSHOT` and we want to release
-`6.0.0.Alpha2` before moving on to `6.0.0.Alpha3-SNAPSHOT`. I will use my GitHub user (`jmesnil`) to push the tag and release branch in my fork of wildfly-core on GitHub:
+These are two examples of usage:
+
+1. Release WildFly Core 22.0.0.Beta1 and move the release to 22.0.0.Beta2-SANPSHOT using the `main` branch from `git@github.com:wildfly/wildfly` repository `main` branch from `git@github.com:wildfly/wildfly-core` and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
 
 ```
-$  ./run-docker-release.sh 6.0.0.Alpha2-SNAPSHOT 6.0.0.Alpha2 6.0.0.Alpha3-SNAPSHOT \
-                           jmesnil main main
+./run-docker-release.sh \
+21.0.0.Beta1-SNAPSHOT \
+21.0.0.Beta1 \
+21.0.0.Beta2-SNAPSHOT \
+yersan \
+main \
+main
+```
+
+2. Release WildFly Core 22.0.0.Final and move the release to 22.0.1.Final-SANPSHOT using the `WFLY-3450` branch from `git@github.com:yersan/wildfly` repository and the `main` branch from `git@github.com:wildfly/wildfly-core` and generate the tag and future `main` branch in the wildfly-core fork of the user `yersan`:
+
+```
+./run-docker-release.sh \
+22.0.0.Final-SNAPSHOT \
+22.0.0.Final \
+22.0.1.Final-SANPSHOT \
+yersan \
+WFLY-3450 \
+main \
+"git@github.com:wildfly" \
+"git@github.com:yersan"
+```
+
+The above example is much less common, but it could be useful when there are dependencies between the repositories. For example, if you need to release a WildFly Core version you will need changes in WildFly to bump the WidlFly Core version released into WildFly.
+
+# Walking through the release script
+
+To walk through the release script, let's assume WildFly Core is at `22.0.0.Beta1-SNAPSHOT` and we want to release
+`22.0.0.Beta1` before moving on to `22.0.0.Beta2-SNAPSHOT`. I will use my GitHub user (`yersan`) to push the tag and release branch in my fork of wildfly-core on GitHub:
+
+```
+$  ./run-docker-release.sh 22.0.0.Beta1-SNAPSHOT 22.0.0.Beta1 22.0.0.Beta2-SNAPSHOT \
+                           yersan main main
 ```
 
 ### User input
 
 The user will have to confirm or type input several times during the script:
 
-1. to confirm the script parameters
-3. to confirm that the remaining SNAPSHOT in Core release are fine
-3. to give his SSH key's passphrase
-4. (optional) to confirm that the WildFly Core can be released if there are failures in the test suite.
-5. to confirm that the artifacts have been deployed in Nexus and the staging repository is *closed*
+1. To confirm the script parameters
+3. To confirm that the remaining SNAPSHOTs in Core release are fine
+3. To give his SSH key's passphrase
+4. (optional) To confirm that the WildFly Core can be released if there are failures in the test suite.
+5. To confirm that the artifacts have been deployed in Nexus and the staging repository is *closed*
 
 ### Release Script Walkthrough
 
 #### Confirmation of the Parameters
 
-The script will ask for a confirmation of the parameters:
+The script will ask for a confirmation of the parameters and will show the environment variable values in use:
 
 ```
+Starting with UID : 9001
+useradd: warning: the home directory /home/wfcore already exists.
+useradd: Not copying any file from skel directory into it.
 ==================================================================================================
-You are preparing to release WildFly Core 6.0.0.Alpha2 at git@github.com:jmesnil
-    from 6.0.0.Alpha2-SNAPSHOT
-    and prepare next release 6.0.0.Alpha3-SNAPSHOT
+Current Env:
+HOSTNAME=a462757432c4
+JAVA_HOME=/usr/local/openjdk-11
+PWD=/home/wfcore
+HOME=/home/wfcore
+LANG=C.UTF-8
+TERM=xterm
+SHLVL=1
+PATH=/usr/local/openjdk-11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+JAVA_VERSION=11.0.16
+OLDPWD=/
+_=/usr/bin/env
+FROM_VERSION=22.0.0.Beta1-SNAPSHOT
+TO_VERSION=22.0.0.Beta1
+NEXT_VERSION=22.0.0.Beta2-SNAPSHOT
+GITHUB_USER=yersan
+GITHUB_USER_REPO=git@github.com:yersan
+WILDFLY_CORE_OFFICIAL_GITHUB_REPO=git@github.com:wildfly
+WILDFLY_OFFICIAL_GITHUB_REPO=git@github.com:wildfly
+WILDFLY_CORE_BRANCH=main
+WILDFLY_BRANCH=main
 ==================================================================================================
-Continue? [y/n]:
+==================================================================================================
+You are preparing to release WildFly Core 22.0.0.Beta1 at git@github.com:yersan
+    from 22.0.0.Beta1-SNAPSHOT
+    and prepare next release 22.0.0.Beta2-SNAPSHOT
+==================================================================================================
+Continue? [y/n]: y
 ```
 
 Type `y` (yes) to confirm or `n` to abort the release.
 
 #### Checkout of WildFly and WildFly Core
 
-The script will then use the user credentials (and ask the passphrase for the SSH key) to fetch wildfly and wildfly-core from the wildfly organization.
-It will also add a remote endpoint to the user's fork of wildfly-core (to push the tag and release branch).
-
-It will create a `release_wildfly-core_<version to release>` branch to contains all commits from the release.
+The script will then use the user credentials (and ask for the passphrase for the SSH key if necessary) to fetch wildfly and wildfly-core from the wildfly organization.
+The script will clone the WildFly and WildFly Core repositories into the local environment and at the end, it will create the new `tag` into the user's fork of wildfly-core and a new branch `release_wildfly-core_<version to release>` that contains the commit to move the WildFly Core main branch to the next development release.
 
 ```
 ==================================================================================================
@@ -129,20 +183,33 @@ Enter passphrase for key '/home/wfcore/.ssh/id_rsa':
 Type the passphrase for your SSH key.
 
 ```
-====================================================
-Adding the remote jmesnil for git@github.com:jmesnil/wildfly.git repository
-====================================================
 ==================================================================================================
-The wildfly-core checkout folder does not exist. Cloning git@github.com:wildfly/wildfly-core.git
+Clone WildFly Branch main
+Using WildFly Repo: git@github.com:wildfly
 ==================================================================================================
-Cloning into 'wildfly-core'...
-...
-====================================================
-Adding the remote jmesnil for git@github.com:jmesnil/wildfly-core.git repository
-====================================================
-...
-Switched to a new branch 'release_wildfly-core_6.0.0.Alpha2'
+The wildfly checkout folder does not exist. Cloning git@github.com:wildfly/wildfly.git
+==================================================================================================
+Cloning into 'wildfly'...
+remote: Enumerating objects: 895894, done.
+remote: Counting objects: 100% (4232/4232), done.
+remote: Compressing objects: 100% (1996/1996), done.
+remote: Total 895894 (delta 1868), reused 3914 (delta 1671), pack-reused 891662
+Receiving objects: 100% (895894/895894), 261.54 MiB | 11.35 MiB/s, done.
+Resolving deltas: 100% (361943/361943), done.
+==================================================================================================
+Adding the remote yersan for git@github.com:yersan/wildfly.git repository
+==================================================================================================
+==================================================================================================
+From github.com:wildfly/wildfly
+ * branch                  main       -> FETCH_HEAD
+fatal: A branch named 'main' already exists.
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+==================================================================================================
 ```
+
 
 #### Update version in the POMS
 
@@ -151,7 +218,7 @@ It will ask for the remaining SNAPSHOTS in the project (that are there for histo
 
 ```
 ==================================================================================================
- Replacing 6.0.0.Alpha2-SNAPSHOT with 6.0.0.Alpha2 in the poms
+ Replacing 22.0.0.Beta1-SNAPSHOT with 22.0.0.Beta1 in the poms
 ==================================================================================================
 
 ...
@@ -160,30 +227,25 @@ It will ask for the remaining SNAPSHOTS in the project (that are there for histo
  Modified files
 ==================================================================================================
 
-On branch release_wildfly-core_6.0.0.Alpha2
+On branch release_wildfly-core_22.0.0.Beta1
 Changes not staged for commit:
   (use "git add <file>..." to update what will be committed)
-  (use "git checkout -- <file>..." to discard changes in working directory)
-
-        modified:   build-legacy/pom.xml
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   bootable-jar/boot/pom.xml
         ...
 
 no changes added to commit (use "git add" and/or "git commit -a")
-
-==================================================================================================
- Remaining -SNAPSHOT versions
-==================================================================================================
-
-host-controller/src/test/java/org/jboss/as/domain/controller/operations/ReadMasterDomainModelHandlerTestCase.java:        hostInfo.get(RELEASE_VERSION).se
-t("8.0.0.Alpha1-SNAPSHOT");
+host-controller/src/test/java/org/jboss/as/domain/controller/operations/ReadPrimaryDomainModelHandlerTestCase.java:        hostInfo.get(RELEASE_VERSION).set("8.0.0.Alpha1-SNAPSHOT");
 model-test/src/main/java/org/jboss/as/model/test/ModelTestControllerVersion.java:                VERSION = "10.0.0.Alpha5-SNAPSHOT";
-model-test/src/test/java/org/jboss/as/model/test/MavenSettingsTest.java:        Assert.assertEquals("org/wildfly/core/wildfly-version/2.0.5.Final-SN
-APSHOT/wildfly-version-2.0.5.Final-20151222.144931-1", path);
+model-test/src/test/java/org/jboss/as/model/test/MavenSettingsTest.java:        Assert.assertEquals("org/wildfly/core/wildfly-version/2.0.5.Final-SNAPSHOT/wildfly-version-2.0.5.Final-20151222.144931-1", path);
+testsuite/manualmode/src/test/java/org/jboss/as/test/manualmode/cli/boot/ops/CliBootOperationsTestCase.java:        // WFLYSRV0050: WildFly Core 11.0.0.Beta6-SNAPSHOT stopped in 8ms
 testsuite/rbac/pom.xml:  -Djboss.home=${workspace_loc:jboss-as-build}/target/jboss-as-9.0.0.Alpha2-SNAPSHOT
 Do the remaining SNAPSHOTs above look correct? [y/n]:
 ```
 
 Type `y` (yes) to confirm or `n` to abort the release.
+
+
 
 #### WildFly Core Release Build
 
@@ -246,7 +308,7 @@ Tests are skipped as we know from CI that they pass with the current wildfly-cor
 
 ```
 ==================================================================================================
-Verifying WildFly Full still builds"
+Verifying WildFly Full still builds
 ==================================================================================================
 ...
 ```
@@ -348,29 +410,45 @@ See https://developer.jboss.org/wiki/WildFlyCoreReleaseProcess
 
 Once the script is finished, the release is almost ready but there are additional steps to finish the release.
 
-### Push the tag and release branch to wildfly repository
+At this point you should have a new Tag and Branch on your WildFly Core fork in GitHub:
 
-* Fetch the tag from his repository on GitHub and push it to the WildFly organization:
+You can see what's going to be the next `main` branch:
+https://github.com/yersan/wildfly-core/compare/wildfly:wildfly-core:main...release_wildfly-core_22.0.0.Beta1
 
-```
-$ git fetch jmesnil --tags
-$ git push upstream 6.0.0.Alpha2
-```
+What are the new tag and the differences when the previous one:
+Tag: https://github.com/yersan/wildfly-core/releases/tag/22.0.0.Beta1
+Diff: https://github.com/yersan/wildfly-core/compare/21.1.0.Final...22.0.0.Beta1
 
-* Fetch the release branch from his GitHub repository and push it to the WildFly organization
 
-```
-$ git fetch jmesnil release_wildfly-core_6.0.0.Alpha2
-$ git push upstream release_wildfly-core_6.0.0.Alpha2:main
-```
 
 ### Release the staging repository in Nexus
 
 * Go to https://repository.jboss.org/nexus/[Nexus] and release the closed staging repository that contains the WildFly Core Artifacts
 
-### JIRA Tasks
 
-* Lots of folks don't resolve their issues after their PR is merged. So look for https://issues.jboss.org/issues/?jql=project%20%3D%20WFCORE%20AND%20status%20%3D%20%22Pull%20Request%20Sent%22%20ORDER%20BY%20priority%20DESC[issues in "Pull Request Sent" state] and resolve any of them where the PR has been merged.
+### Push the tag and release branch to WildFly Core repository
+
+* Fetch the tag from your repository on GitHub, push it to the WildFly organization:
+
+```
+git fetch origin --tags
+git push upstream 22.0.0.Beta1
+```
+
+* Fetch the release branch from your GitHub repository and push it as the next `main` to the WildFly Core repo:
+
+```
+git checkout --track origin/release_wildfly-core_22.0.0.Beta1
+git push upstream release_wildfly-core_22.0.0.Beta1:main
+git checkout main
+git rebase upstream/main main
+git push origin main
+git branch -d release_wildfly-core_22.0.0.Beta1
+git push origin release_wildfly-core_22.0.0.Beta1 --delete
+```
+
+
+### JIRA Tasks
  
 * Add the Next Release Version in https://issues.jboss.org/plugins/servlet/project-config/WFCORE/versions
 * Add an entry for the next Fix Version into JIRA if there isn't one already.
@@ -379,29 +457,69 @@ TIP: Select the little rectangle of dots on the left of your new row and drag it
  
 * Release the Current Version
  
-TIP: On the screen above, select the version you've just released, click the Update button and choose release. In the dialog, enter the current date. If it asks you what to do with any unresolved issues against the release, choose to move them to the next version (the one you just added.)
+TIP: On the screen above, select the version you've just released, click the Update button, and choose Release. In the dialog, enter the current date. If it asks you what to do with any unresolved issues against the release, choose to move them to the next version (the one you just added.)
+
+### Git Hub Tasks
+Create a release from the latest tag. Git Hub can generate a default format, but we modify them using the WildFly Core release notes andif the list of Jiras is too long, we only add the Feature Request, Bugs, and enhancements. We generally link the full release notes with the following message:
+
+```
+For the complete list of all issues resolved, including Component Upgrade, Task, and Subtask issues, see the [release notes](https://issues.redhat.com/secure/ReleaseNote.jspa?projectId=12315422&version=12397053) in JIRA.
+```
+
+See for example: https://github.com/wildfly/wildfly-core/releases/tag/21.1.0.Final
+
+NOTE: You can grab the release notes in Jira by navigating to WildFly Core release, opening the release in question, and navigating to the "Release Notes" link.
 
 ### Upgrading WildFly Full
  
 #### Update the CI Tests of Core against Full
  
-WARNING: Critical step!! If this bit isn't done, our CI runs of core against full will produce meaningless results, possibly leading to hard to unravel regressions!
- 
-There are 4 CI jobs on brontes that involve running the full testsuite against a snapshot build of core. All of these work by using system property `-Dversion.org.wildfly.core` to override the version of core specified in full's pom.xml. So, edit the configuration settings in the following locations to change the value of the `wildfly.core.version` build parameter from whatever it is to the next version, e.g. in my case from `6.0.0.Alpha2-SNAPSHOT` to `6.0.0.Alpha3-SNAPSHOT`.
- 
-* All WFLY jobs that use Wildfly core for testing - https://ci.wildfly.org/admin/editProject.html?projectId=WF&tab=projectParams
-* Pull player job that tests WFCORE PRs against full - https://ci.wildfly.org/admin/editProject.html?projectId=WildFlyCore_PullRequest&tab=projectParams
- 
-There is also a job that allows experimental tests of the EAP dev branch against the latest WildFly Core main or your own topic branches. To make sure it runs correctly, update the 'wildfly.core.upstream.version' param used by the EAP 7 build configs. 
+At the time of writing, there are places where we have to update the SNAPSHOT version used by the Integration Jobs. The integration Jobs inherit from these parent Team City projects:
 
-WARNING: DO NOT UPDATE `wildfly.core.version`!!! THAT PARAM SHOULD POINT TO THE MAINTENANCE BRANCH VERSION USED IN CPs. The config is at http://brontes.lab.eng.brq.redhat.com/admin/editProject.html?projectId=eap7&tab=projectParams
+1. The WildFly project:
+https://ci.wildfly.org/admin/editProject.html?projectId=WF&tab=projectParams
+
+2. The WildFly Core "pull request" project:
+https://ci.wildfly.org/admin/editProject.html?projectId=WildFlyCore_PullRequest&tab=projectParams
+
+Change the version to use the latest one available from the WildFly Core `main` branch.
+
 
 #### Create and merge the PR to update full
-
-* Create a `Component Upgrade` issue in https://issues.jboss.org/projects/WFLY[WildFly JIRA]
-* Create a branch from wildlfy master branch and update the `version.org.wildfly.core` in its `pom.xml`
+* In Jira, clone the latest issue that bumped the WildFly Core version, e.g https://issues.redhat.com/browse/WFLY-18263. This will be a 
+ `Component Upgrade` issue in https://issues.jboss.org/projects/WFLY[WildFly JIRA]
+* Create a branch on your WildFly fork and update the `version.org.wildfly.core` in its `pom.xml`
 * Use the Github UI to create the PR.
+* Grab the WildFly Core release notes and use the following template as the Pull Request description. In Jira navigate to WildFly Core release, open the release in question, and navigate to the "Release Notes" link. Paste the release notes inside of the <details> markup of the following template:
+
+```
+Jira issue:
+https://issues.jboss.org/projects/WFLY[WildFly JIRA]
+
+Includes:
+https://issues.jboss.org/projects/WFLY[WildFly JIRA]
+
+Supersedes:
+https://issues.jboss.org/projects/WFLY[WildFly JIRA]
+
+
+---
+
+Dev tag: https://github.com/wildfly/wildfly-core/releases/tag/....
+Diff to previous integrated release: https://github.com/wildfly/wildfly-core/compare/[previous tag]...[current tag]
+
+---
+
+<details>
+.... release notes ....
+
+</details>
+
+```
+
 * Once the pull player run against your PR is done, merge the PR.
+
+
  
 ## Relax
  
