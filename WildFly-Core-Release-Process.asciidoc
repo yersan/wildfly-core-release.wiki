@@ -96,8 +96,8 @@ main
 22.0.0.Final \
 22.0.1.Final-SANPSHOT \
 yersan \
-WFLY-3450 \
 main \
+WFLY-3450 \
 "git@github.com:wildfly" \
 "git@github.com:yersan"
 ```
