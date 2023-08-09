@@ -80,9 +80,9 @@ These are two examples of usage:
 
 ```
 ./run-docker-release.sh \
-21.0.0.Beta1-SNAPSHOT \
-21.0.0.Beta1 \
-21.0.0.Beta2-SNAPSHOT \
+22.0.0.Beta1-SNAPSHOT \
+22.0.0.Beta1 \
+22.0.0.Beta2-SNAPSHOT \
 yersan \
 main \
 main
