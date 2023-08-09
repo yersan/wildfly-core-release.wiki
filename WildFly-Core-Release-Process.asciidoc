@@ -432,10 +432,10 @@ Once the script is finished, the release is almost ready but there are additiona
 
 At this point you should have a new Tag and Branch on your WildFly Core fork in GitHub:
 
-You can see what's going to be the next `main` branch:
+You can see what's going to be the next `main` branch by doing a comparison between your `main` branch and the new branch created by the script `release_wildfly-core_22.0.0.Beta1`:
 https://github.com/yersan/wildfly-core/compare/wildfly:wildfly-core:main...release_wildfly-core_22.0.0.Beta1
 
-What are the new tag and the differences when the previous one:
+In addition, where is the head of the new tag and the differences with the previous one:
 ```
 Tag: https://github.com/yersan/wildfly-core/releases/tag/22.0.0.Beta1
 Diff: https://github.com/yersan/wildfly-core/compare/21.1.0.Final...22.0.0.Beta1
