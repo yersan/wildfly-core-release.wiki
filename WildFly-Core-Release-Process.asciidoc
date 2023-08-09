@@ -416,9 +416,10 @@ You can see what's going to be the next `main` branch:
 https://github.com/yersan/wildfly-core/compare/wildfly:wildfly-core:main...release_wildfly-core_22.0.0.Beta1
 
 What are the new tag and the differences when the previous one:
+```
 Tag: https://github.com/yersan/wildfly-core/releases/tag/22.0.0.Beta1
 Diff: https://github.com/yersan/wildfly-core/compare/21.1.0.Final...22.0.0.Beta1
-
+```
 
 
 ### Release the staging repository in Nexus
