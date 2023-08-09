@@ -500,7 +500,7 @@ NOTE: You can grab the release notes in Jira by navigating to WildFly Core relea
  
 #### Update the CI Tests of Core against Full
  
-At the time of writing, there are places where we have to update the SNAPSHOT version used by the Integration Jobs. The integration Jobs inherit from these parent Team City projects:
+At the time of writing, there are two places where we have to update the WildFly Core version parameter (`wildfly.core.version`) for the CI Integration Jobs. The integration Jobs inherit from these parent projects and executes the WildFly testsuite using the latest WildFly Core SNAPSHOT version:
 
 1. The WildFly project:
 https://ci.wildfly.org/admin/editProject.html?projectId=WF&tab=projectParams
@@ -508,7 +508,7 @@ https://ci.wildfly.org/admin/editProject.html?projectId=WF&tab=projectParams
 2. The WildFly Core "pull request" project:
 https://ci.wildfly.org/admin/editProject.html?projectId=WildFlyCore_PullRequest&tab=projectParams
 
-Change the version to use the latest one available from the WildFly Core `main` branch.
+Change the version to use the latest one available from the WildFly Core `main` branch, following the example used in this guide, `wildfly.core.version` should be changed from `22.0.0.Beta1-SNAPSHOT` to `22.0.0.Beta2-SNAPSHOT`.
 
 
 #### Create and merge the PR to update full
@@ -537,13 +537,13 @@ Diff to previous integrated release: https://github.com/wildfly/wildfly-core/com
 ---
 
 <details>
-.... release notes ....
+.... release notes goes here ....
 
 </details>
 
 ```
 
-* Once the pull player run against your PR is done, merge the PR.
+* Once the pull player runs against your PR is done, merge the PR.
 
 
  
