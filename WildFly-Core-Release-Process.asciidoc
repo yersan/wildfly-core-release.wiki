@@ -546,7 +546,12 @@ Diff to previous integrated release: https://github.com/wildfly/wildfly-core/com
 * Once the pull player runs against your PR is done, merge the PR.
 
 
- 
+## Bump the WildFly Core Kernel version for the Beta release.
+After a WildFly Core Final release, if you are moving the version to the first major Beta, you need to bump the WildFly Core Management Kernel API. See https://issues.redhat.com/browse/WFCORE-6620 as a guide to the required steps.
+
+Clone it and bump and release the new kernel version in WildFly. It will also allow the usage of the latest WildFly major release as an entry for the Host Exclusion resource.
+
+
 ## Relax
  
 Enjoy an adult beverage of your choice.
